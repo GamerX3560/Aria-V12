@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+~/aria/phone — CLI shim for phone commands via bridge IPC
+=========================================================
+Makes the phone accessible to AgentLoop as a normal shell tool.
+
+Usage (from any bash block in the AgentLoop):
+    ~/aria/phone "su -c id"
+    ~/aria/phone "am start -n com.google.android.youtube/.HomeActivity"
+    ~/aria/phone "cat /sys/class/power_supply/battery/capacity"
+    ~/aria/phone screenshot
+    ~/aria/phone status
+"""
+
+import sys
+import os
+import json
+import socket
+
+BRIDGE_SOCK = "/tmp/aria_bridge.sock"
+
+
+def send(payload: dict, timeout: int = 20) -> str:
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(timeout)
+        s.connect(BRIDGE_SOCK)
+        s.sendall(json.dumps(payload).encode())
+        data = b""
+        while True:
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+            if len(chunk) < 65536:
+                break
+        s.close()
+        res = json.loads(data)
+        return res.get("result", res.get("error", "no response"))
+    except FileNotFoundError:
+        print("ERROR: Phone bridge not running.", file=sys.stderr)
+        print("Start it with: cd ~/aria && python3 -m skills.android_root_agent", file=sys.stderr)
+        sys.exit(2)
+    except ConnectionRefusedError:
+        print("ERROR: Bridge socket refused. Phone may not be connected.", file=sys.stderr)
+        sys.exit(2)
+    except Exception as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(2)
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: phone <shell_command>  |  phone screenshot  |  phone status")
+        sys.exit(1)
+
+    cmd = sys.argv[1]
+
+    if cmd == "screenshot":
+        # Take screenshot → save to /tmp/phone_screen.png
+        result = send({"type": "screenshot"}, timeout=30)
+        if isinstance(result, dict):
+            size = result.get("size", 0)
+            path = result.get("saved", "/tmp/phone_screen.png")
+            print(f"Screenshot saved: {path} ({size // 1024}KB)")
+        else:
+            print(result)
+
+    elif cmd == "status":
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(3)
+            s.connect(BRIDGE_SOCK)
+            s.sendall(json.dumps({"type": "status"}).encode())
+            data = json.loads(s.recv(1024))
+            s.close()
+            r = data.get("result", {})
+            if isinstance(r, dict):
+                connected = r.get("connected", False)
+                ip = r.get("phone_ip", "?")
+                if connected:
+                    # Get battery
+                    batt = send({"type": "shell", "cmd": "su -c 'cat /sys/class/power_supply/battery/capacity'"})
+                    charging = send({"type": "shell", "cmd": "su -c 'cat /sys/class/power_supply/battery/status'"})
+                    print(f"✅ Phone connected ({ip})")
+                    print(f"   Battery: {batt.strip()}% — {charging.strip()}")
+                else:
+                    print("❌ Phone not connected")
+            else:
+                print(f"Bridge responded: {r}")
+        except Exception:
+            print("❌ Phone bridge not reachable")
+            sys.exit(2)
+
+    else:
+        # Shell command — auto-wrap with su -c if not already
+        shell_cmd = cmd
+        if not shell_cmd.startswith("su -c") and not shell_cmd.startswith("am ") \
+                and not shell_cmd.startswith("pm ") and not shell_cmd.startswith("settings ") \
+                and not shell_cmd.startswith("input ") and not shell_cmd.startswith("cmd ") \
+                and not shell_cmd.startswith("dumpsys ") and not shell_cmd.startswith("svc ") \
+                and not shell_cmd.startswith("monkey ") and not shell_cmd.startswith("screencap"):
+            # Root-required commands
+            shell_cmd = f"su -c '{cmd}'"
+
+        result = send({"type": "shell", "cmd": shell_cmd}, timeout=20)
+        if isinstance(result, str):
+            print(result)
+        else:
+            print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

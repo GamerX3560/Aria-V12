@@ -1,0 +1,43 @@
+[
+  {
+    "name": "open firefox",
+    "input": "open firefox",
+    "expected": {"action": "open_app"},
+    "notes": "trivial app-launch case"
+  },
+  {
+    "name": "close firefox",
+    "input": "close firefox",
+    "expected": {"action": "close_app"}
+  },
+  {
+    "name": "search the web",
+    "input": "search for latest AI news",
+    "expected": {"action": "search_web"}
+  },
+  {
+    "name": "screenshot",
+    "input": "take a screenshot of my screen",
+    "expected": {"action": "take_screenshot"}
+  },
+  {
+    "name": "shutdown",
+    "input": "shutdown the system",
+    "expected": {"action": "system_command"}
+  },
+  {
+    "name": "small talk",
+    "input": "how's it going",
+    "expected": {"action": "conversation"}
+  },
+  {
+    "name": "what is X",
+    "input": "what is python list comprehension",
+    "expected": {"action": "information"}
+  },
+  {
+    "name": "play music",
+    "input": "play some music",
+    "expected": {"action": "play_media"}
+  }
+]

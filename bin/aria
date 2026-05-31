@@ -1,0 +1,307 @@
+#!/usr/bin/env bash
+# ARIA — single CLI front-end
+# ═══════════════════════════════════════════════════════
+# Wraps the various `python -m core.X` / `python -m services.X`
+# subcommands into one binary. Drop ~/aria/bin on $PATH so
+# you can just type `aria <subcommand>`.
+#
+# Usage:
+#   aria diagnostics            # full state report
+#   aria rollback voice_intent  # revert last prompt promotion
+#   aria tune voice_intent      # DSPy nightly tuning pass
+#   aria gepa voice_intent      # one GEPA cycle (dry-run by default)
+#   aria gepa --apply NAME      # GEPA cycle that actually promotes
+#   aria mcp                    # start the MCP server (stdio)
+#   aria discover               # walk reference_repos for skill candidates
+#   aria reap                   # kill stuck Kiro ripgrep workers
+#   aria handbook               # rebuild docs/ARIA_v11_Handbook.docx
+#   aria test [test_module ...] # run the v11 unittests
+#   aria health                 # quick liveness probe (Ollama, Qdrant)
+#   aria help | -h | --help     # this message
+
+set -euo pipefail
+
+ARIA_DIR="${ARIA_DIR:-$HOME/aria}"
+PY="${ARIA_DIR}/.venv/bin/python"
+[[ -x "$PY" ]] || PY="$(command -v python3)"
+
+cd "$ARIA_DIR"
+
+usage() {
+  sed -n '2,21p' "$0" | sed 's/^# //; s/^#//'
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  diagnostics|diag|status)
+    exec "$PY" -m core.diagnostics "$@"
+    ;;
+
+  rollback|rollback-prompt)
+    if [[ $# -lt 1 ]]; then
+      echo "usage: aria rollback <prompt-name>" >&2
+      exit 2
+    fi
+    exec "$PY" -m core.diagnostics rollback-prompt "$@"
+    ;;
+
+  tune|dspy)
+    if [[ $# -lt 1 ]]; then
+      echo "usage: aria tune <prompt-name> [--dry-run]" >&2
+      exit 2
+    fi
+    name="$1"; shift
+    exec "$PY" -m services.dspy_tuner --prompt "$name" "$@"
+    ;;
+
+  gepa)
+    apply=0
+    if [[ "${1-}" == "--apply" ]]; then
+      apply=1
+      shift
+    fi
+    if [[ $# -lt 1 ]]; then
+      echo "usage: aria gepa [--apply] <prompt-name>" >&2
+      exit 2
+    fi
+    name="$1"; shift
+    if [[ "$apply" -eq 1 ]]; then
+      exec "$PY" -c "import asyncio,sys; from core.skill_evolver_gepa import run_cycle; print(asyncio.run(run_cycle('$name', dry_run=False)))"
+    else
+      exec "$PY" -c "import asyncio,sys; from core.skill_evolver_gepa import run_cycle; print(asyncio.run(run_cycle('$name', dry_run=True)))"
+    fi
+    ;;
+
+  mcp|mcp-server)
+    exec "$PY" -m services.mcp_server "$@"
+    ;;
+
+  discover|skill-discover)
+    exec "$PY" -m services.skill_discovery "$@"
+    ;;
+
+  reap|kill-rg)
+    exec "$ARIA_DIR/bin/kill-stuck-rg.sh" --apply
+    ;;
+
+  handbook|docs)
+    exec "$PY" -m tools.build_aria_handbook "$@"
+    ;;
+
+  test|tests)
+    if [[ $# -gt 0 ]]; then
+      exec "$PY" -m unittest "$@"
+    fi
+    exec "$PY" -m unittest discover -s tests -p 'test_*.py'
+    ;;
+
+  health|ping)
+    echo "── Ollama ────────────────────────────────────"
+    if curl -sf --max-time 2 http://localhost:11434/api/tags >/dev/null; then
+      echo "  ✅ ollama daemon OK"
+      curl -s --max-time 2 http://localhost:11434/api/ps \
+        | "$PY" -c "import sys, json; d=json.load(sys.stdin); m=d.get('models',[]); print('  loaded:', m[0]['name'] if m else '(none resident)')"
+    else
+      echo "  ❌ ollama daemon unreachable on :11434"
+    fi
+    echo "── Qdrant ────────────────────────────────────"
+    if curl -sf --max-time 2 http://localhost:6333/collections >/dev/null; then
+      echo "  ✅ qdrant OK"
+    else
+      echo "  ⚠️  qdrant unreachable on :6333 (memory layer skipped)"
+    fi
+    echo "── Stuck rg workers ─────────────────────────"
+    "$ARIA_DIR/bin/kill-stuck-rg.sh" || true
+    ;;
+
+  skills)
+    sub="${1:-list}"
+    shift || true
+    case "$sub" in
+      list|show|search|reload|regen-registry|metrics)
+        exec "$PY" -m core.skill_registry_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        cat <<'SKILLS_USAGE'
+aria skills — work with the SKILL.md registry
+
+  aria skills list [--all]         list enabled (or all) skills
+  aria skills show <name>          pretty-print a skill manifest
+  aria skills search <query>       top-5 by similarity (vector or keyword)
+  aria skills reload [<name>]      rescan disk, picking up edits
+  aria skills regen-registry       regenerate SKILLS_REGISTRY.md
+  aria skills metrics [--top N]    leaderboard (Phase B.6)
+SKILLS_USAGE
+        ;;
+      *)
+        echo "aria: unknown skills subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  trust)
+    sub="${1:-list}"
+    shift || true
+    case "$sub" in
+      list|audit|promote|demote|check)
+        exec "$PY" -m core.trust_ladder "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria trust — work with the trust ladder (Phase B.4)"
+        echo "  aria trust list                show registered confirmations"
+        echo "  aria trust audit               recent decisions"
+        echo "  aria trust promote <skill>     manually trust this skill"
+        echo "  aria trust demote <skill>     reset trust to default"
+        echo "  aria trust check <skill>       dry-run a trust check"
+        ;;
+      *)
+        echo "aria: unknown trust subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  goals)
+    sub="${1:-list}"
+    shift || true
+    case "$sub" in
+      list|add|close|seed)
+        exec "$PY" -m core.goal_stack_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria goals — work with the v12 goal stack (Phase B-EXEC)"
+        echo "  aria goals list [--kind ...] [--all]"
+        echo "  aria goals add 'title' [--kind standing|short_term|atomic] [--priority N]"
+        echo "  aria goals close <id> [--status done|dropped|paused]"
+        echo "  aria goals seed [--identity ~/aria/identity.yaml]"
+        ;;
+      *)
+        echo "aria: unknown goals subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  executive)
+    sub="${1:-status}"
+    shift || true
+    case "$sub" in
+      status|run-once|recent)
+        exec "$PY" -m core.executive_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria executive — autonomous tick loop (Phase B-EXEC)"
+        echo "  aria executive status                 enabled / running / last tick"
+        echo "  aria executive run-once               force a single tick"
+        echo "  aria executive recent [--limit N]     last N ticks"
+        ;;
+      *)
+        echo "aria: unknown executive subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  personality)
+    sub="${1:-show}"
+    shift || true
+    case "$sub" in
+      show)
+        exec "$PY" -m core.personality_cli show "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria personality — OCEAN trait vector + drift (Phase D-MONOLOGUE)"
+        echo "  aria personality show          active vector + last drift score"
+        ;;
+      *)
+        echo "aria: unknown personality subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  memory)
+    sub="${1:-stats}"
+    shift || true
+    case "$sub" in
+      list|show|search|stats|reindex|compact)
+        exec "$PY" -m core.memory_tree_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria memory — work with the v12 Memory Tree (Phase C)"
+        echo "  aria memory list [--domain D] [--source S] [--limit N]"
+        echo "  aria memory show <chunk-id>"
+        echo "  aria memory search <query> [--domain D] [--limit N]"
+        echo "  aria memory stats              counts by domain + last leaf"
+        echo "  aria memory reindex            rebuild SQL index from disk"
+        echo "  aria memory compact            (compaction; placeholder for next sub-task)"
+        ;;
+      *)
+        echo "aria: unknown memory subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  fetch)
+    sub="${1:-status}"
+    shift || true
+    case "$sub" in
+      status|run-once|register)
+        exec "$PY" -m core.auto_fetch_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria fetch — auto-fetch daemon (Phase C + F)"
+        echo "  aria fetch status              registered sources + last report"
+        echo "  aria fetch run-once            force one fetch pass"
+        echo "  aria fetch register <name>     register adapter (gmail|github|local)"
+        ;;
+      *)
+        echo "aria: unknown fetch subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  improve)
+    sub="${1:-status}"
+    shift || true
+    case "$sub" in
+      status|run-once|queue)
+        exec "$PY" -m core.self_improvement_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria improve — self-improvement daemon (Phase E)"
+        echo "  aria improve status            queue summary + config"
+        echo "  aria improve run-once          trigger a daemon pass on demand"
+        echo "  aria improve queue [-n 20]     tail improvement_queue.jsonl"
+        ;;
+      *)
+        echo "aria: unknown improve subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  juice)
+    if [[ $# -lt 1 ]]; then
+      echo "usage: aria juice <file|-> [--kind ...] [-q]" >&2
+      exit 2
+    fi
+    exec "$PY" -m core.token_juice_cli "$@"
+    ;;
+
+  help|-h|--help|"")
+    usage
+    ;;
+
+  *)
+    echo "aria: unknown command '$cmd'" >&2
+    echo
+    usage
+    exit 2
+    ;;
+esac

@@ -1,0 +1,83 @@
+## ═══════════════════════════════════════════════════════
+## ARIA v10 — Sentient Core Configuration
+## ═══════════════════════════════════════════════════════
+version: "10.0"
+
+## ─── Brain ───────────────────────────────────────────
+ollama_url: "http://localhost:11434"
+brain_model: "aria-qwen:latest"        # ARIA-canonical Qwen3.5:4b (Modelfile bakes num_ctx=16384, num_gpu=99 etc. so callers can never trigger a runner reload)
+router_model: "aria-qwen:latest"       # Same model for routing (single-GPU constraint)
+voice_model: "aria-qwen:latest"        # Same model for voice (single-GPU constraint)
+antigravity_model: "cloud"             # Cloud fallback (future use)
+num_ctx: 16384                         # 16k context — fits in 8GB VRAM at Q4
+use_mmap: true                         # Memory-mapped model loading
+num_gpu: 99                            # Offload all layers to GPU
+
+## ─── Telegram ────────────────────────────────────────
+# Loaded from env: TELEGRAM_BOT_TOKEN, TELEGRAM_USER_ID
+
+## ─── Paths ───────────────────────────────────────────
+soul_path: "~/aria/SOUL.md"
+memory_path: "~/aria/memory.json"
+skills_dir: "~/aria/skills"
+vault_path: "~/aria/vault.json"
+vault_dir: "~/aria/vault"
+
+## ─── Behavior ────────────────────────────────────────
+max_retries: 3
+context_messages: 20
+response_timeout: 120
+
+## ─── Sentient Loop ───────────────────────────────────
+heartbeat_interval: 30           # Seconds between perception cycles
+self_talk_interval: 300          # Seconds between internal monologue (5 min)
+learning_interval: 21600         # Seconds between self-learning sessions (6 hr)
+prediction_interval: 300         # Seconds between prediction checks (5 min)
+
+## ─── Dashboard ───────────────────────────────────────
+dashboard_port: 8420
+dashboard_host: "0.0.0.0"       # Accessible from phone via LAN
+
+## ─── Dynamic Safety Tiers ────────────────────────────
+# AI-determined, not hardcoded. These are defaults the LLM uses as guidance.
+default_tier: "notify_auto"      # Default for unclassified actions
+tier_learning: true              # Learn from user approval patterns
+tier_override_timeout: 30        # Seconds to wait for user response on "ask" tier
+
+## ─── Google Integration ──────────────────────────────
+google_credentials: "~/aria/vault/credentials.json"
+google_poll_interval: 60         # Seconds between email/calendar checks
+primary_email: "mangeshchoudhary35@gmail.com"
+
+## ─── Voice (v11 rebuild) ─────────────────────────────
+voice:
+  ## Speech-to-text — faster-whisper (ROCm-capable, CPU fallback).
+  stt:
+    enabled: true
+    model_size: "small"            # tiny | base | small | medium | large-v3
+    compute_type: "int8"           # int8 (CPU) | float16 (ROCm) | int8_float16
+    device: "cpu"                  # cpu | cuda  (faster-whisper uses 'cuda' for ROCm too)
+    language: "auto"               # auto | en | hi
+    beam_size: 3
+    vad_filter: true               # Built-in faster-whisper VAD
+    download_root: "~/aria/voice/models/whisper"
+    ## RealtimeSTT wrapper — VAD + interruption-aware capture.
+    realtime:
+      enabled: true
+      silence_secs: 0.8
+      min_recording_secs: 0.4
+      wake_words: ["hey jarvis", "jarvis", "hey aria", "aria"]
+      use_microphone: true
+      sample_rate: 16000
+  ## Text-to-speech — Supertonic-3 (CPU, ~99M params, no VRAM, no API).
+  tts:
+    enabled: true
+    engine: "supertonic"           # supertonic | piper | edge | espeak
+    voice: "default"               # speaker id; engine-dependent
+    speed: 1.0                     # 0.8 fast — 1.2 slow
+    sample_rate: 24000
+    streaming: true                # Stream PCM chunks for low first-byte latency
+    first_byte_target_ms: 500      # Soft target — used by tests
+    download_root: "~/aria/voice/models/supertonic"
+    ## Fallback chain when supertonic is unavailable (no Kokoro: paid feel + English-mostly)
+    fallbacks: ["piper", "edge", "espeak"]

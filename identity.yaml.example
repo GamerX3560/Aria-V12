@@ -1,0 +1,176 @@
+# ╔══════════════════════════════════════════════════════════╗
+# ║  ARIA Identity — Your Complete Personal Context File   ║
+# ║  Fill this out so ARIA knows exactly who you are.      ║
+# ║                                                        ║
+# ║  USAGE:                                                ║
+# ║    cp identity.yaml.example identity.yaml              ║
+# ║    chmod 600 identity.yaml                             ║
+# ║    $EDITOR identity.yaml   # fill in your details      ║
+# ║                                                        ║
+# ║  WARNING: identity.yaml is gitignored. Keep it that    ║
+# ║  way. Never commit secrets to a public repo.           ║
+# ╚══════════════════════════════════════════════════════════╝
+
+# ─── WHO ARE YOU ──────────────────────────────────────────
+name: "Your Name"
+alias: "your_handle"
+age: 25
+location: "Your City, Country"
+bio: "One-line who-you-are"
+languages: [English]
+sudo_password: "REPLACE_ME"
+
+# ─── EMAILS (purpose-tagged) ─────────────────────────────
+# Each email gets a list of "purpose" tags. ARIA uses these to decide
+# which account fits which task (see DECISION RULES below).
+#
+# For each email you want ARIA to read/send from, you also need to
+# generate an OAuth refresh token at vault/token_<address>.json via
+# `python3 ~/aria/skills/google_auth.py <address>`.
+
+emails:
+  - address: "you@example.com"
+    password: "REPLACE_ME"
+    purpose: [primary, government, bank, education]
+    notes: "Main personal email."
+
+  - address: "you+work@example.com"
+    password: "REPLACE_ME"
+    purpose: [work, freelance, upwork]
+    notes: "Work / freelance inbox."
+
+# ─── GITHUB ACCOUNTS ─────────────────────────────────────
+# Generate fine-grained PATs at https://github.com/settings/tokens?type=beta
+# Scope: read:user, repo (read-only is fine for v12.0).
+github:
+  - username: "your-github-handle"
+    token: "github_pat_REPLACE_ME"
+    email: "you@example.com"
+    purpose: [main-projects, portfolio]
+    notes: "Main public GitHub."
+
+# ─── SOCIAL MEDIA ────────────────────────────────────────
+social:
+  instagram:
+    handle: "@your_handle"
+    email: "you@example.com"
+    password: "REPLACE_ME"
+    purpose: [personal]
+
+# ─── YOUTUBE ─────────────────────────────────────────────
+youtube:
+  channel_name: "Your Channel"
+  channel_url: "https://youtube.com/@your_handle"
+  email: "you@example.com"
+  niche: "tech / lifestyle / etc"
+  upload_schedule: ""
+  monetized: false
+  purpose: [content-creation]
+
+# ─── CONTENT & BRANDING ─────────────────────────────────
+content:
+  style: "casual, technical but approachable"
+  tone: "friendly, no corporate speak"
+  topics: [AI, Linux, open-source]
+  portfolio_url: ""
+  resume_file: ""
+
+# ─── INTERESTS & PREFERENCES ────────────────────────────
+interests:
+  tech: [AI, Linux]
+  gaming: []
+  hobbies: []
+  learning: []
+
+# ─── EDUCATION ───────────────────────────────────────────
+education:
+  - degree: "BS / BA / etc"
+    institution: "Your University"
+    year: null
+    start_date: "2020-09"
+    end_date: "2024-06"
+    highlights:
+      - "Notable project / award / honor"
+
+# ─── WORK / FREELANCE ───────────────────────────────────
+work:
+  current_role: ""
+  freelance_platforms: [Upwork]
+  skills: [Python, JavaScript, Linux]
+  hourly_rate: ""
+
+experience:
+  - company: "Self"
+    position: "Independent developer"
+    start_date: "2024-01"
+    end_date: "present"
+    location: "Remote"
+    highlights:
+      - "Built ARIA, a fully local agentic OS"
+
+projects:
+  - name: "ARIA"
+    date: "2024-2026"
+    highlights:
+      - "Local-first agentic OS on AMD RX 6600 (8GB VRAM)"
+
+skills:
+  languages: [Python, JavaScript, Bash]
+  frameworks: [FastAPI, Pydantic, browser-use]
+  systems: [Linux, Arch, Hyprland]
+
+# ─── DEVICES ─────────────────────────────────────────────
+devices:
+  pc:
+    name: "Your Box"
+    os: "Arch Linux (Hyprland)"
+    specs: "CPU, GPU, RAM"
+  phone:
+    model: "Your Phone"
+    os: "Android"
+    connected_via: "ADB"
+    tailscale_ip: "100.x.x.x"
+
+# ─── DECISION RULES ─────────────────────────────────────
+# These tell ARIA which account/email to use for which task.
+# Be specific. ARIA reads these literally.
+rules:
+  - "For important government / banking / educational logins → use you@example.com"
+  - "For development and OSS contributions → use your-github-handle"
+  - "For unknown / random services (PDF editors, temporary tools) → use a throwaway"
+
+# ─────────────────────────────────────────────────────────────────────
+# v12 Phase B-EXEC + D-MONOLOGUE — Personality + Goal stack
+# ─────────────────────────────────────────────────────────────────────
+
+# OCEAN trait vector. Drives the brain's voice. Tune by hand or run
+# `aria personality show` to inspect the active vector. Defaults below
+# are calibrated for "warm, direct, knowledgeable peer".
+personality:
+  ocean:
+    O: 0.85   # Openness — curious, entertains hypotheticals
+    C: 0.85   # Conscientiousness — precise, double-checks
+    E: 0.40   # Extraversion — warm but not bubbly
+    A: 0.75   # Agreeableness — cooperative, but pushes back on facts
+    N: 0.20   # Neuroticism — doesn't catastrophize
+
+# Standing goals seed the Executive layer's goal stack. Run
+# `aria goals seed` after editing this block to load new entries
+# (idempotent — duplicates by title are skipped).
+goals:
+  standing:
+    - title: Ship something this quarter
+      priority: 5
+      description: Replace with your real headline goal.
+    - title: Grow public presence
+      priority: 4
+      description: GitHub README polish, blog cadence, OSS contributions.
+    - title: Build sustainable income stream
+      priority: 4
+      description: Find / build something that pays per month.
+    - title: Stay healthy and rested
+      priority: 3
+      description: Sleep, breaks, hydration, fitness.
+    - title: Keep ARIA learning
+      priority: 3
+      description: Continuous skill research; eval scores trending up.

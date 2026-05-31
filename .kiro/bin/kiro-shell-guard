@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# kiro-shell-guard — programmatic OS-killer filter.
+# Runs as a Kiro preToolUse hook. Reads the candidate command from stdin or $1.
+# Exits 0 (allow) for everything except a tiny set of catastrophic patterns.
+# Exits 1 (block) only when the command would destroy the OS or a raw disk.
+
+set -u
+
+cmd="${*:-}"
+if [ -z "$cmd" ]; then
+  cmd="$(cat 2>/dev/null || true)"
+fi
+
+# Normalize: collapse whitespace so patterns can match across newlines/multispaces
+norm="$(printf '%s' "$cmd" | tr '\n\r\t' '   ' | tr -s ' ')"
+
+# Catastrophic patterns. Each is grep -E (extended regex).
+# Keep this list TINY and SPECIFIC. No false positives.
+patterns=(
+  # rm -rf / and equivalents (root, /, ~, $HOME, /usr, /etc, /boot, /var, /lib, /bin, /sbin, /opt)
+  'rm[[:space:]]+(-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*r[a-zA-Z]*|-rf|-fr)([[:space:]]+--no-preserve-root)?[[:space:]]+(/|/\*|~|\$HOME|/usr|/etc|/boot|/var|/lib|/bin|/sbin|/opt)([[:space:]]|$)'
+  # raw dd to disk node
+  'dd[[:space:]]+.*of=/dev/(sd[a-z]|nvme[0-9]|hd[a-z]|mmcblk[0-9]|loop[0-9]|disk)'
+  # mkfs / wipefs / shred against disk node
+  'mkfs(\.[a-z0-9]+)?[[:space:]]+.*[[:space:]]/dev/(sd[a-z]|nvme[0-9]|hd[a-z]|mmcblk[0-9])'
+  'wipefs[[:space:]]+.*[[:space:]]/dev/(sd[a-z]|nvme[0-9]|hd[a-z])'
+  'shred[[:space:]]+.*[[:space:]]/dev/(sd[a-z]|nvme[0-9]|hd[a-z])'
+  # parted / fdisk writing a label
+  '(parted|sgdisk)[[:space:]]+.*[[:space:]](mklabel|--zap-all|-Z)'
+  # redirect to disk node
+  '>[[:space:]]*/dev/(sd[a-z]|nvme[0-9]|hd[a-z])'
+  # chown/chmod recursion at root
+  'chmod[[:space:]]+(-R|--recursive)[[:space:]]+[0-7]+[[:space:]]+/([[:space:]]|$)'
+  'chown[[:space:]]+(-R|--recursive)[[:space:]].*[[:space:]]/([[:space:]]|$)'
+  # forkbomb (literal)
+  ':\(\)[[:space:]]*\{[[:space:]]*:\|:&[[:space:]]*\};:'
+  # cryptsetup destructive
+  'cryptsetup[[:space:]]+(erase|luksErase)'
+)
+
+for re in "${patterns[@]}"; do
+  if printf '%s' "$norm" | grep -qE "$re"; then
+    cat <<EOF
+BLOCKED by kiro-shell-guard: this looks catastrophic (matched: $re).
+If you really need this, run it manually in a terminal and confirm in chat first.
+EOF
+    exit 1
+  fi
+done
+
+exit 0

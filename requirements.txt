@@ -1,0 +1,36 @@
+# ARIA v6 — Dependencies
+# Core
+openai>=1.0.0
+python-telegram-bot>=20.0
+instructor>=1.0.0          # Pydantic-validated LLM output (structured_output.py)
+mcp>=1.0.0                 # Model Context Protocol — services/mcp_server.py
+python-docx>=1.0.0         # tools/build_aria_handbook.py
+
+# Web Scraping (Stealth)
+scrapling>=0.2.9
+
+# Browser Automation
+browser-use>=0.1.0
+playwright>=1.40.0
+
+# Media & Content
+pyvips>=2.2.0
+easyocr>=1.7.0
+ocrmypdf>=15.0.0
+whisper>=1.0.0
+
+# AI & ML
+transformers>=4.30.0
+torch>=2.0.0
+
+# PDF & Documents
+PyPDF2>=3.0.0
+reportlab>=4.0.0
+
+# Utilities
+requests>=2.28.0
+pyyaml>=6.0
+smart-open>=6.0.0
+
+# v12 EARN-RESUME — RenderCV (Apache 2.0, bundles Typst, deterministic PDF output)
+rendercv>=2.8,<3

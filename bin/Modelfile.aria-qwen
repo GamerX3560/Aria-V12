@@ -1,0 +1,35 @@
+# ARIA's canonical Qwen3.5:4b model
+# ════════════════════════════════════════════════════════════════════
+# All inference parameters that Ollama uses to decide whether to keep
+# or reload the runner are baked in here. Every ARIA call site MUST
+# send the same values via ``options`` to avoid a runner reload.
+#
+# The canonical option set lives in ``core/config.py::get_ollama_options``
+# and ``core/ollama_client.py::chat`` enforces it on every request. This
+# Modelfile is the second line of defence: even if some caller forgets
+# (or uses /v1/chat/completions which is more limited), Ollama's
+# baked-in defaults already match.
+#
+# Build:
+#     ollama create aria-qwen -f bin/Modelfile.aria-qwen
+#
+# Verify:
+#     ollama show aria-qwen --parameters
+#     ollama show aria-qwen --modelfile
+
+FROM qwen3.5:4b
+
+# ─── Parameters that force runner reload when changed ───────────────
+# Every value below MUST match what core/ollama_client.py sends.
+PARAMETER num_ctx 16384
+PARAMETER num_batch 512
+PARAMETER num_gpu 99
+
+# ─── Sampling defaults — match what ARIA's brain expects ────────────
+PARAMETER temperature 0.4
+PARAMETER top_k 20
+PARAMETER top_p 0.95
+PARAMETER repeat_penalty 1.1
+
+# Inherited template/parser from the base model (qwen3.5:4b ships with
+# its own RENDERER and PARSER — those carry over via FROM).

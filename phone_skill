@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""
+ARIA Phone Skill — Deterministic Android Control CLI
+=====================================================
+Uses the same IPC bridge as ~/aria/phone (Tailscale WebSocket, NOT ADB).
+All commands go through the Unix socket /tmp/aria_bridge.sock → 
+android_root_agent.py → phone over Tailscale WebSocket.
+
+Usage:
+    ~/aria/phone_skill open instagram
+    ~/aria/phone_skill close youtube
+    ~/aria/phone_skill battery
+    ~/aria/phone_skill reboot
+    ~/aria/phone_skill shutdown
+    ~/aria/phone_skill screenshot
+    ~/aria/phone_skill scroll up|down
+    ~/aria/phone_skill home|back|recents
+    ~/aria/phone_skill volume up|down
+    ~/aria/phone_skill wifi on|off
+    ~/aria/phone_skill flashlight on|off
+    ~/aria/phone_skill status
+"""
+
+import sys
+import json
+import socket
+
+BRIDGE_SOCK = "/tmp/aria_bridge.sock"
+
+# ── Exact package map ──────────────────────────────────────────────────────────
+APPS = {
+    "instagram": "com.instagram.android",
+    "youtube": "com.google.android.youtube",
+    "whatsapp": "com.whatsapp",
+    "telegram": "org.telegram.messenger",
+    "chrome": "com.android.chrome",
+    "camera": "com.xiaomi.camera",
+    "gallery": "com.google.android.apps.photos",
+    "photos": "com.google.android.apps.photos",
+    "maps": "com.google.android.apps.maps",
+    "gmail": "com.google.android.gm",
+    "spotify": "com.spotify.music",
+    "netflix": "com.netflix.mediaclient",
+    "twitter": "com.twitter.android",
+    "x": "com.twitter.android",
+    "facebook": "com.facebook.katana",
+    "snapchat": "com.snapchat.android",
+    "tiktok": "com.zhiliaoapp.musically",
+    "discord": "com.discord",
+    "reddit": "com.reddit.frontpage",
+    "amazon": "com.amazon.mShop.android.shopping",
+    "flipkart": "com.flipkart.android",
+    "paytm": "net.one97.paytm",
+    "phonepe": "com.phonepe.app",
+    "gpay": "com.google.android.apps.nbu.paisa.user",
+    "googlepay": "com.google.android.apps.nbu.paisa.user",
+    "clock": "com.google.android.deskclock",
+    "calculator": "com.google.android.calculator",
+    "files": "com.google.android.documentsui",
+    "settings": "com.android.settings",
+    "dialer": "com.google.android.dialer",
+    "phone": "com.google.android.dialer",
+    "contacts": "com.android.contacts",
+    "messages": "com.google.android.apps.messaging",
+    "playstore": "com.android.vending",
+    "play store": "com.android.vending",
+    "ytmusic": "com.google.android.apps.youtube.music",
+    "youtube music": "com.google.android.apps.youtube.music",
+    "drive": "com.google.android.apps.docs",
+    "meet": "com.google.android.apps.tachyon",
+    "teams": "com.microsoft.teams",
+    "zoom": "us.zoom.videomeetings",
+    "shazam": "com.shazam.android",
+    "mi": "com.miui.home",
+    "miui": "com.miui.home",
+    "music": "com.miui.player",
+    "mi music": "com.miui.player",
+}
+
+
+def shell(cmd: str, timeout: int = 15) -> str:
+    """Send shell command through bridge IPC (same protocol as ~/aria/phone)."""
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(timeout)
+        s.connect(BRIDGE_SOCK)
+        s.sendall(json.dumps({"type": "shell", "cmd": cmd}).encode())
+        data = b""
+        while True:
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+            if len(chunk) < 65536:
+                break
+        s.close()
+        res = json.loads(data)
+        return res.get("result", res.get("error", "no response")).strip()
+    except FileNotFoundError:
+        print("ERROR: Phone bridge not running. Start: cd ~/aria && python3 -m skills.android_root_agent &")
+        sys.exit(1)
+    except ConnectionRefusedError:
+        print("ERROR: Bridge refused. Phone may be disconnected.")
+        sys.exit(1)
+    except Exception as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+
+
+def find_package(app_name: str) -> str:
+    """Lookup package from known map, else search on device."""
+    name = app_name.lower().strip()
+    if name in APPS:
+        return APPS[name]
+    # Try device search
+    result = shell(f"pm list packages | grep -i '{name}' | head -1")
+    if result.startswith("package:"):
+        return result.replace("package:", "").strip()
+    return ""
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: phone_skill <action> [args...]")
+        sys.exit(1)
+
+    action = sys.argv[1].lower()
+    args = sys.argv[2:]
+    app_name = " ".join(args)
+
+    if action == "open" and args:
+        pkg = find_package(app_name)
+        if not pkg:
+            print(f"ERROR: App '{app_name}' not found")
+            sys.exit(1)
+        result = shell(f"monkey -p {pkg} -c android.intent.category.LAUNCHER 1")
+        if "Events injected: 1" in result:
+            print(f"OK: Opened {app_name} ({pkg})")
+        else:
+            # Fallback
+            result2 = shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {pkg}")
+            print(f"OK: Launched {app_name} → {result2[:60]}")
+
+    elif action == "close" and args:
+        pkg = find_package(app_name)
+        if not pkg:
+            print(f"ERROR: App '{app_name}' not found")
+            sys.exit(1)
+        shell(f"am force-stop {pkg}")
+        print(f"OK: Closed {app_name} ({pkg})")
+
+    elif action == "battery":
+        level = shell("cat /sys/class/power_supply/battery/capacity")
+        status = shell("cat /sys/class/power_supply/battery/status")
+        print(f"Battery: {level}% — {status}")
+
+    elif action == "reboot":
+        shell("reboot", timeout=5)
+        print("OK: Rebooting phone...")
+
+    elif action == "shutdown":
+        shell("reboot -p", timeout=5)
+        print("OK: Shutting down phone...")
+
+    elif action == "screenshot":
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(30)
+            s.connect(BRIDGE_SOCK)
+            s.sendall(json.dumps({"type": "screenshot"}).encode())
+            data = json.loads(s.recv(65536))
+            s.close()
+            saved = data.get("result", {})
+            if isinstance(saved, dict):
+                print(f"OK: Screenshot saved → {saved.get('saved', '/tmp/phone_screen.png')}")
+            else:
+                print(f"OK: {saved}")
+        except Exception as e:
+            print(f"ERROR: {e}")
+            sys.exit(1)
+
+    elif action in ("home", "back", "recents"):
+        keymap = {"home": "3", "back": "4", "recents": "187"}
+        shell(f"input keyevent {keymap[action]}")
+        print(f"OK: {action} pressed")
+
+    elif action == "scroll" and args:
+        direction = args[0].lower()
+        if direction == "up":
+            shell("input swipe 540 1400 540 400 300")
+        else:
+            shell("input swipe 540 400 540 1400 300")
+        print(f"OK: Scrolled {direction}")
+
+    elif action == "volume" and args:
+        keycode = "24" if args[0].lower() == "up" else "25"
+        for _ in range(3):
+            shell(f"input keyevent {keycode}")
+        print(f"OK: Volume {args[0]}")
+
+    elif action == "wifi" and args:
+        state = "enable" if args[0].lower() == "on" else "disable"
+        shell(f"svc wifi {state}")
+        print(f"OK: WiFi {args[0]}")
+
+    elif action == "flashlight" and args:
+        state = "enable" if args[0].lower() == "on" else "disable"
+        shell(f"cmd flashlight {state}")
+        print(f"OK: Flashlight {args[0]}")
+
+    elif action == "status":
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.settimeout(3)
+            s.connect(BRIDGE_SOCK)
+            s.sendall(json.dumps({"type": "status"}).encode())
+            data = json.loads(s.recv(1024))
+            s.close()
+            r = data.get("result", {})
+            if isinstance(r, dict) and r.get("connected"):
+                level = shell("cat /sys/class/power_supply/battery/capacity")
+                print(f"OK: Phone connected — battery {level}%")
+            else:
+                print("ERROR: Phone not connected to bridge")
+                sys.exit(1)
+        except Exception:
+            print("ERROR: Phone bridge not reachable")
+            sys.exit(1)
+
+    else:
+        print(f"ERROR: Unknown action '{action}'")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

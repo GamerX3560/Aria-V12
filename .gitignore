@@ -1,0 +1,101 @@
+# ─── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.egg
+dist/
+build/
+eggs/
+parts/
+sdist/
+var/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.cache
+
+# ─── Virtual env / package managers ───────────────────────────────
+.venv/
+venv/
+ENV/
+env/
+node_modules/
+npm-debug.log*
+
+# ─── Editor / IDE ──────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+
+# ─── Personal / sensitive ─────────────────────────────────────────
+identity.yaml
+secrets/
+.env
+.env.*
+*.token
+*.credential
+*.key
+*.pem
+*.p12
+
+# OAuth refresh tokens for every Gmail account
+vault/
+vault.json
+
+# Memory / KG / state — operator-private
+memory/
+memory.json
+security.json
+*.db
+*.db-shm
+*.db-wal
+exec_history.jsonl
+inner_thoughts.jsonl
+improvement_queue.jsonl
+personality_drift.json
+auto_fetch_watermarks.json
+nexus_data/
+
+# ─── Reference / build artifacts (NOT shipped) ────────────────────
+reference_repos/
+repo_sources/
+tools/llama.cpp/
+_rendercv_probe/
+.migration_backup/
+get-pip.py
+downloads/
+out/
+docs/field_tests/run_*.json
+docs/field_tests/run_*.md
+docs/field_tests/smoke_*.json
+docs/field_tests/smoke_*.md
+
+# ─── Tauri / Rust build (legacy aria-enterprise) ──────────────────
+aria-enterprise/src-tauri/target/
+aria-enterprise/dist/
+
+# ─── Generated registries (regen via `aria skills regen-registry`) ─
+SKILLS_REGISTRY.md.bak
+
+# ─── OS junk ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Misc one-offs ─────────────────────────────────────────────────
+10_deep_research_categories.json
+remaining_categories.json
+*.token.json
+HANDOFF_*.md
