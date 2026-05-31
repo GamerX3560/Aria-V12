@@ -528,8 +528,28 @@ async def _voice_process(
     if not reply1:
         return "I could not process that. Please try again."
 
-    # ── Step 2: Skill dispatch first (verifier-aware path) ─────────
-    skill_dispatch = _extract_skill_dispatch(reply1)
+    # ── Step 2a: Multi-intent decomposition (Phase G) ──────────────
+    # Cheap pre-check: only ask for a DAG if the prompt looks compound
+    # AND the brain didn't already produce a single [SKILL …] dispatch.
+    skill_dispatch_early = _extract_skill_dispatch(reply1)
+    if skill_dispatch_early is None:
+        try:
+            from core.multi_intent import decompose, looks_compound, run_dag
+
+            if looks_compound(text):
+                ilist = await decompose(text)
+                if ilist is not None and len(ilist.intents) > 1:
+                    log.info(
+                        "[BRAIN] [MULTI] decomposed into %d intents",
+                        len(ilist.intents),
+                    )
+                    dag_report = await run_dag(ilist, channel=source)
+                    return dag_report.render_envelope()
+        except Exception as exc:
+            log.debug("[BRAIN] multi-intent path skipped: %s", exc)
+
+    # ── Step 2b: Skill dispatch (verifier-aware path) ──────────────
+    skill_dispatch = skill_dispatch_early
     if skill_dispatch is not None:
         name, args = skill_dispatch
         log.info(f"[BRAIN] [SKILL] dispatch: {name} {args}")

@@ -370,6 +370,86 @@ def probe_self_improvement() -> str:
     return "\n".join(out)
 
 
+def probe_self_grounding() -> str:
+    """v12 Phase W: self-grounding clarifying questions audit summary."""
+    from datetime import datetime, timedelta, timezone
+    from pathlib import Path
+
+    audit = Path.home() / "aria" / "memory" / "self_grounding.jsonl"
+    out = [f"audit_path     : {audit}"]
+    if not audit.exists():
+        out.append("audit          : (no checks recorded yet)")
+        return "\n".join(out)
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    asked = 0
+    skipped = 0
+    last_ts: str | None = None
+    try:
+        with audit.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except Exception:
+                    continue
+                ts = record.get("ts") or ""
+                try:
+                    if datetime.fromisoformat(ts) < cutoff:
+                        continue
+                except Exception:
+                    continue
+                last_ts = ts
+                if record.get("asked"):
+                    asked += 1
+                else:
+                    skipped += 1
+    except Exception as exc:
+        return f"self_grounding read failed: {exc}"
+
+    out.append(f"24h            : asked={asked} skipped={skipped}")
+    if last_ts:
+        out.append(f"last_check     : {last_ts}")
+    return "\n".join(out)
+
+
+def probe_webhooks() -> str:
+    """v12 Phase T: webhook listener + audit summary."""
+    try:
+        from core.webhook_cli import _audit_summary, DEFAULT_AUDIT
+        from services.webhook_listener import (
+            DEFAULT_BIND,
+            DEFAULT_PORT,
+            SUPPORTED_CHANNELS,
+            _load_secrets,
+        )
+    except Exception as exc:  # pragma: no cover
+        return f"webhook unavailable: {exc}"
+
+    secrets = _load_secrets()
+    summary = _audit_summary(DEFAULT_AUDIT, hours=24)
+    out = [
+        f"bind           : {DEFAULT_BIND}:{DEFAULT_PORT}",
+        f"channels       : configured={list(secrets.keys())} "
+        f"supported={list(SUPPORTED_CHANNELS)}",
+    ]
+    if summary.get("exists"):
+        by_channel = summary.get("by_channel") or {}
+        out.append(
+            f"24h            : "
+            f"by_channel={dict(by_channel)} "
+            f"accepted={summary.get('accepted', 0)} "
+            f"rejected={summary.get('rejected', {})}"
+        )
+        if summary.get("last_ts"):
+            out.append(f"last_event     : {summary['last_ts']}")
+    else:
+        out.append("audit          : (no events recorded yet)")
+    return "\n".join(out)
+
+
 def probe_personality() -> str:
     """v12 Phase D-MONOLOGUE: OCEAN trait vector + drift."""
     try:
@@ -472,6 +552,8 @@ def _full_report() -> str:
         ("Memory Tree", probe_memory_tree),
         ("Auto-fetch", probe_auto_fetch),
         ("Self-improvement", probe_self_improvement),
+        ("Self-grounding", probe_self_grounding),
+        ("Webhooks", probe_webhooks),
         ("Exec History", probe_exec_history),
     ]
     for title, fn in sections:

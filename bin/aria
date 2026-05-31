@@ -286,6 +286,44 @@ SKILLS_USAGE
     esac
     ;;
 
+  multi)
+    sub="${1:-decompose}"
+    shift || true
+    case "$sub" in
+      decompose|run)
+        exec "$PY" -m core.multi_intent_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria multi — multi-intent decomposition (Phase G)"
+        echo "  aria multi decompose <prompt>    preview the DAG"
+        echo "  aria multi run <prompt>          decompose AND execute"
+        ;;
+      *)
+        echo "aria: unknown multi subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  webhook)
+    sub="${1:-status}"
+    shift || true
+    case "$sub" in
+      status|run)
+        exec "$PY" -m core.webhook_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria webhook — webhook listener (Phase T)"
+        echo "  aria webhook status              config + 24h audit summary"
+        echo "  aria webhook run [--bind --port] start the listener (foreground)"
+        ;;
+      *)
+        echo "aria: unknown webhook subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
   juice)
     if [[ $# -lt 1 ]]; then
       echo "usage: aria juice <file|-> [--kind ...] [-q]" >&2

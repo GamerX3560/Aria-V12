@@ -12,7 +12,6 @@ brain unreachable → graceful fallback message; never crashes.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -91,28 +90,35 @@ def ask_brain(prompt: str) -> dict:
     try:
         from core.ollama_client import ollama  # type: ignore
 
-        resp = ollama.chat(
-            model="aria-qwen:latest",
-            messages=[{"role": "user", "content": prompt}],
-            options={"num_predict": 600, "temperature": 0.5},
-            stream=False,
-            keep_alive="24h",
+        payload = ollama.chat_json(
+            prompt,
+            temperature=0.5,
+            max_tokens=600,
         )
-        text = resp["message"]["content"] if isinstance(resp, dict) else str(resp)
     except Exception as exc:  # noqa: BLE001
         return {"_error": f"brain unavailable: {exc}"}
 
-    # Tolerant JSON parse — the model occasionally drops surrounding chatter.
+    if isinstance(payload, dict) and (
+        payload.get("questions") or payload.get("themes_observed")
+    ):
+        return payload
+
+    # Last-ditch fallback: ask for plain text and treat it as one question.
     try:
-        first = text.index("{")
-        last = text.rindex("}")
-        return json.loads(text[first : last + 1])
-    except (ValueError, json.JSONDecodeError):
-        # Fall back: treat the raw reply as a single question.
-        cleaned = text.strip()
-        if not cleaned:
-            return {"_error": "empty brain reply"}
-        return {"questions": [cleaned], "themes_observed": []}
+        from core.ollama_client import ollama as _ollama2
+
+        text = _ollama2.chat(
+            prompt,
+            temperature=0.5,
+            max_tokens=600,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return {"_error": f"brain unavailable: {exc}"}
+
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return {"_error": "empty brain reply"}
+    return {"questions": [cleaned], "themes_observed": []}
 
 
 # ─────────────────────────────────────────────────────────────────────

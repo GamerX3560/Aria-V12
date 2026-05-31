@@ -143,15 +143,16 @@ class ReflectBrainUnavailableTests(unittest.TestCase):
 
 class ReflectMalformedJSONTests(unittest.TestCase):
     def test_brain_non_json_treated_as_single_question(self) -> None:
-        """ask_brain has its own tolerant parse; here we hit it directly."""
+        """ask_brain falls back to plain chat when chat_json returns None."""
         skill = _import_skill()
         with patch("core.ollama_client.ollama") as mock_ollama:
-            mock_ollama.chat.return_value = {
-                "message": {"content": "Just a single line, not json"}
-            }
+            # chat_json fails (returns None) → falls through to chat()
+            mock_ollama.chat_json.return_value = None
+            mock_ollama.chat.return_value = "Just a single line, not json"
             payload = skill.ask_brain("prompt")
         self.assertIn("questions", payload)
         self.assertEqual(len(payload["questions"]), 1)
+        self.assertIn("Just a single line", payload["questions"][0])
 
 
 class ReflectPrintOnlyTests(unittest.TestCase):

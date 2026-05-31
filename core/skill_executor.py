@@ -167,6 +167,41 @@ async def invoke(
     # dispatch.
     is_persona_dispatch = manifest.is_persona
 
+    # ── Self-grounding gate (Phase W) ──────────────────────────────
+    # Tier-3 skills get a confidence pre-flight: brain decides whether
+    # the operator's intent is unambiguous. Low-confidence + ambiguous
+    # → return [CONFIRM] with a *targeted* question instead of the
+    # trust ladder's generic prompt.
+    if (
+        not confirmed
+        and not is_persona_dispatch
+        and int(manifest.frontmatter.trust_tier) >= 3
+    ):
+        try:
+            from core.self_grounding import GroundingConfig, check as _grounding_check
+
+            grounding = await _grounding_check(
+                skill_name=manifest.name,
+                description=manifest.frontmatter.description,
+                args=args,
+                args_hash=input_hash,
+                declared_tier=int(manifest.frontmatter.trust_tier),
+                config=GroundingConfig(),
+            )
+            if grounding.asked:
+                return _make_confirm_required_result(
+                    manifest,
+                    query,
+                    args,
+                    kwargs,
+                    channel,
+                    started_at,
+                    reason=f"self_grounding: {grounding.question} (confidence={grounding.confidence:.2f})",
+                    dry_run=False,
+                )
+        except Exception as exc:  # pragma: no cover — failure-closed
+            log.debug("self_grounding bypassed: %s", exc)
+
     # ── Trust ladder gate ───────────────────────────────────────────
     if not confirmed and not is_persona_dispatch:
         verdict = get_ladder().check(query)

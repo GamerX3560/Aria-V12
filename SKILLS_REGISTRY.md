@@ -38,6 +38,10 @@
 
 - `python3 ~/aria/skills/resume_builder.py` — Generate ATS-compliant resume PDF from identity.yaml via RenderCV
 
+## email
+
+- `python3 ~/aria/skills/email_triage.py` — Classify recent email leaves from the Memory Tree into 6 categories and save a triage report
+
 ## files
 
 - `python3 ~/aria/skills/file_intelligence.py find|read|count-lines|append-line|set-yaml-key|info|open|list-apps` — Find, read, count-lines, append-line, set-yaml-key, info, open, list-apps. Single source of truth for file ops.

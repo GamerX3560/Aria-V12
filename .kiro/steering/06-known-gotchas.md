@@ -305,3 +305,71 @@ Reference: [Ollama issue #7773](https://github.com/ollama/ollama/issues/7773) �
   OAuth scopes.** Gmail tokens are scoped `gmail.modify` only. Don't
   try to add a Calendar adapter without re-auth-ing every account
   with the calendar scope first.
+
+
+## v12 Phase G + L + W + T (2026-05-31)
+
+* **Multi-intent decomposition uses `ollama.chat_json`, not `ollama.chat`
+  with `messages=`.** The latter is a different signature mismatch —
+  it takes `prompt` + `system` as kwargs, not `model=` and `messages=`.
+  All three brain-call paths shipped in this batch (`multi_intent`,
+  `self_grounding`, `email_triage`, plus `reflect_with_me` retro-fixed)
+  use `chat_json`.
+* **The brain often returns a list at the top level for multi-intent.**
+  qwen3.5:4b normalizes the wrapper away — produces
+  `[<intent>, …]` instead of `{"intents": [...]}`. `_validate_payload`
+  is tolerant of both. It also aliases `intent_id` → `id` because the
+  model uses both names interchangeably.
+* **Multi-intent timeout budget is 45s + 10s slack.** The full brain
+  call for a 3-step DAG can take 30s+ on the operator's box because
+  qwen3.5:4b emits its full JSON shape. Don't tighten this without
+  re-measuring against a real prompt.
+* **`looks_compound` is a cheap pre-filter.** It avoids a brain call
+  for simple prompts. If you add a new connective ("first … then" /
+  "step 1: … step 2: …"), extend `_CONNECTIVES`. Heuristic also
+  triggers on ≥2 commas.
+* **DAG runner halts on first failure by default.** Set
+  `halt_on_failure=False` if you want best-effort multi-step. Halt is
+  the safer default — downstream intents that depend on a failed
+  step's output would just produce garbage.
+* **Email triage is read-only in v12.0.** No Gmail label moves, no
+  archives, no replies. Drafts are Phase L.2 — the report leaf is the
+  daily audit trail for now.
+* **Email triage reads from the Memory Tree, NOT Gmail directly.**
+  Phase F's `gmail` adapter has to be registered + run at least once
+  (`aria fetch register gmail && aria fetch run-once`) before triage
+  has anything to chew on.
+* **Self-grounding fires BEFORE the trust ladder.** Order in the
+  executor: persona-bypass check → self-grounding (tier ≥ 3 only) →
+  trust ladder gate → run body. If self-grounding asks a clarifying
+  question, the trust ladder is never consulted (operator confirms
+  the *specific* question, not a generic prompt).
+* **Self-grounding's audit log is at `~/aria/memory/self_grounding.jsonl`.**
+  Every check (asked + skipped) appends a row. Operator should review
+  this weekly to tune `threshold` (default 0.7) — too many `asked=true`
+  on obviously-fine actions means raise the threshold; too many
+  destructive runs slipping through means lower it.
+* **Webhook listener is operator-launched, not auto-started.**
+  Default bind is `127.0.0.1:8421`. Open to LAN with `--bind 0.0.0.0`
+  or Tailscale's IP only after configuring secrets. Empty-secret
+  channels return 503 ("channel not configured").
+* **Webhook routes are registered via `app.router.add_route`, not
+  `app.add_api_route`.** Python 3.14's PEP 749 lazy annotations break
+  FastAPI's introspection of closure-captured `Request` parameters.
+  Don't switch back to `@app.post(...)` decorators with type-annotated
+  closure params — the test suite caught this and the workaround is
+  permanent.
+* **GitHub webhooks need `X-Hub-Signature-256: sha256=<hex>`.** The
+  prefix is mandatory. Stripe webhooks need `t=<unix>,v1=<hex>` with
+  300s default tolerance. Tasker / manual webhooks need
+  `Authorization: Bearer <secret>`. All three use
+  `hmac.compare_digest` to dodge timing attacks.
+* **`webhooks` block in `identity.yaml`.** Add per-channel secrets:
+  ```yaml
+  webhooks:
+    github_secret: "..."
+    tasker_secret: "..."
+    manual_secret: "..."
+  ```
+  Reload requires a listener restart — secrets are read once at
+  startup.

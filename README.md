@@ -14,7 +14,7 @@ Local‑first, on hardware most people own, no cloud subscription required.</i><
 
 <br/>
 
-![Tests](https://img.shields.io/badge/tests-314%20%2F%20314%20passing-brightgreen?style=flat-square&logo=pytest)
+![Tests](https://img.shields.io/badge/tests-364%20%2F%20364%20passing-brightgreen?style=flat-square&logo=pytest)
 ![Skills](https://img.shields.io/badge/skills-51%20(7%20personas)-purple?style=flat-square)
 ![LLM](https://img.shields.io/badge/LLM-aria--qwen%20(qwen3.5%3A4b)-orange?style=flat-square&logo=ollama)
 ![Hardware](https://img.shields.io/badge/GPU-AMD%20RX%206600%20(8GB)-red?style=flat-square&logo=amd)
@@ -207,6 +207,12 @@ Every line above is a real flow ARIA's existing skills support today.
 - Auto-rollback for prompt regressions: ≥10pp drop, ≥20 invocations, 7-day window. Reverts via `prompt_versions.revert_last_promotion`.
 - Failure-closed everywhere — never raises.
 
+### **Phase G + L + W + T — Compound prompts, triage, grounding, webhooks**
+- `core/multi_intent.py` — DAG decomposer for compound prompts. Pydantic schema, Kahn topological sort, placeholder substitution (`{{<intent_id>.output}}`). Brain wiring: only fires when `looks_compound(text)` and brain didn't already emit single `[SKILL ...]`. Live probe: real qwen produces 3-step DAG for "open brave then take a screenshot then save it to /tmp/result.png".
+- `skills/email_triage/` — reads email leaves filed by Phase F's Gmail adapter, classifies into 6 categories (URGENT / ACTION_REQUIRED / INFORMATIONAL / TRANSACTIONAL / SECURITY_ALERT / NOISE) via `ollama.chat_json`, saves a daily report leaf at `domains/email/_triage/triage_<date>.md`. Read-only; no Gmail writes in v12.0.
+- `core/self_grounding.py` — for tier-3 destructive skills, brain runs a confidence check **before** the trust ladder. Low-confidence + ambiguous → returns a *targeted* clarifying question instead of a generic prompt. Audit log at `~/aria/memory/self_grounding.jsonl`.
+- `services/webhook_listener.py` — FastAPI listener at `/webhook/{channel}`. HMAC-SHA256 for GitHub, Bearer for Tasker / manual, Stripe-style HMAC + timestamp tolerance for Stripe. Replay-protection ring buffer. Synthetic prompt → brain dispatch via `asyncio.create_task` so 202 returns immediately.
+
 </details>
 
 <details>
@@ -237,7 +243,8 @@ The v11 stabilization run is the floor — every v12 change is additive or behin
 | v12 Phase B-EXEC + D-MONOLOGUE | +56 | 197 |
 | v12 Phase C (Memory Tree) | +52 | 249 |
 | v12.0-FINISH (personas + reflect + resume) | +31 | 280 |
-| v12 Phase F + E (integrations + self-improvement) | +34 | **314** |
+| v12 Phase F + E (integrations + self-improvement) | +34 | 314 |
+| v12 Phase G + L + W + T (multi-intent + triage + grounding + webhook) | +50 | **364** |
 
 `./bin/aria test` runs full unittest discovery.
 
@@ -360,6 +367,13 @@ aria fetch register gmail|github     register a real-world adapter
 aria improve status                  daemon config + 24h queue summary
 aria improve run-once                trigger a daemon pass
 aria improve queue [-n 20]           tail improvement_queue.jsonl
+
+# v12 Phase G + L + W + T (NEW)
+aria multi decompose <prompt>        preview a multi-intent DAG
+aria multi run <prompt>              decompose AND execute a DAG
+aria webhook status                  listener config + 24h audit summary
+aria webhook run [--bind --port]     start the webhook listener
+aria skills run email_triage         classify last 24h of email leaves
 ```
 
 ---
@@ -384,16 +398,18 @@ aria improve queue [-n 20]           tail improvement_queue.jsonl
 | ✅ EARN-RESUME | RenderCV-backed resume builder |
 | ✅ E | Failure-tag self-improvement daemon |
 | ✅ F | Gmail + GitHub adapters |
+| ✅ G | Multi-intent decomposition |
+| ✅ L | Email triage |
+| ✅ W | Self-grounding clarifying questions |
+| ✅ T | Webhook adapter |
 
 ### v12.x — **queued**
 
 | Phase | Title | Why next |
 |---|---|---|
-| **G** | Multi-intent decomposition | "do this then this then this" via voice |
 | **H** | Vision routing (Qwen3-VL hot-swap) | Debug from screenshots |
 | **I** | Multi-language voice (Hindi + Hinglish) | Code-switch mid-sentence |
 | **J** | Web UI / PWA | Phone browser via Tailscale |
-| **L** | Email triage agent | One-keystroke batch actions |
 | **M** | Calendar awareness | Conflict detection + today's events into tree |
 | **N** | Computer-use agent v2 | VLM-grounded click loop on Wayland |
 | **O** | Auto-rollback on eval regression | Tighter than Phase E (uses fixtures) |
@@ -401,10 +417,8 @@ aria improve queue [-n 20]           tail improvement_queue.jsonl
 | **Q** | Continuous skill research | Daily awesome-* mining |
 | **R** | Knowledge mining (PDF/docx → tree) | Drop-and-forget ingest |
 | **S** | Tab / browser power-user pack | Bookmark dedupe, tab cull, history search |
-| **T** | Webhook adapter | GitHub webhooks → synthetic prompts |
 | **U** | Mass-IO automation pack | Batch rename, transcode, photo culling |
 | **V** | Long-term episodic recall | "We talked about this 3 weeks ago" |
-| **W** | Self-grounding clarifying questions | Pre-tier-3 confidence check |
 | **X** | Composio fallback | Long-tail integrations without native clients |
 
 ### Deferred
