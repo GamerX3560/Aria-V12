@@ -128,6 +128,20 @@ class SyntheticPromptTests(unittest.TestCase):
         self.assertIn("tasker", out)
         self.assertIn("30%", out)
 
+    def test_phone_notif_via_manual_channel(self) -> None:
+        out = wl.build_synthetic_prompt(
+            "manual",
+            {
+                "kind": "phone_notif",
+                "app": "WhatsApp",
+                "title": "Pranay",
+                "body": "running late, see you at 7",
+            },
+        )
+        self.assertIn("[webhook:phone] notif from WhatsApp", out)
+        self.assertIn("Pranay", out)
+        self.assertIn("running late", out)
+
 
 # ─────────────────────────────────────────────────────────────────────
 #  End-to-end FastAPI client tests

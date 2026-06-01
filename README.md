@@ -14,7 +14,7 @@ Local‑first, on hardware most people own, no cloud subscription required.</i><
 
 <br/>
 
-![Tests](https://img.shields.io/badge/tests-364%20%2F%20364%20passing-brightgreen?style=flat-square&logo=pytest)
+![Tests](https://img.shields.io/badge/tests-398%20%2F%20398%20passing-brightgreen?style=flat-square&logo=pytest)
 ![Skills](https://img.shields.io/badge/skills-51%20(7%20personas)-purple?style=flat-square)
 ![LLM](https://img.shields.io/badge/LLM-aria--qwen%20(qwen3.5%3A4b)-orange?style=flat-square&logo=ollama)
 ![Hardware](https://img.shields.io/badge/GPU-AMD%20RX%206600%20(8GB)-red?style=flat-square&logo=amd)
@@ -213,6 +213,12 @@ Every line above is a real flow ARIA's existing skills support today.
 - `core/self_grounding.py` — for tier-3 destructive skills, brain runs a confidence check **before** the trust ladder. Low-confidence + ambiguous → returns a *targeted* clarifying question instead of a generic prompt. Audit log at `~/aria/memory/self_grounding.jsonl`.
 - `services/webhook_listener.py` — FastAPI listener at `/webhook/{channel}`. HMAC-SHA256 for GitHub, Bearer for Tasker / manual, Stripe-style HMAC + timestamp tolerance for Stripe. Replay-protection ring buffer. Synthetic prompt → brain dispatch via `asyncio.create_task` so 202 returns immediately.
 
+### **Phase K — Phone agent v2 (composable, deferred)**
+- `core/phone_bridge.py` — programmatic wrapper around the existing IPC bridge at `/tmp/aria_bridge.sock`. Mirrors the `~/aria/phone_skill` CLI 1:1: tap, swipe, type, screenshot, launch, force_stop, battery_level, etc. Failure-closed (returns `ERROR:` strings).
+- `core/phone_ocr.py` — EasyOCR-backed `find_text` returns `Match` objects with centre-tap coordinates. English + Hindi (Devanagari) so labels in either language work. `gpu=False` to keep the GPU free for the brain.
+- `skills/phone_agent_v2/` — 9-verb agentic skill (status / open / close / screenshot / tap / type / scroll / find / battery). Verifier sentinel is `phone:`. **`enabled: false`** until the operator wires the bridge daemon — flip the manifest to activate.
+- `services/webhook_listener.py` extension — `/webhook/manual` recognizes `{"kind": "phone_notif", ...}` payloads and produces `[webhook:phone] notif from <app>: <title>: <body>` synthetic prompts so phone notifications flow into the brain.
+
 </details>
 
 <details>
@@ -244,7 +250,8 @@ The v11 stabilization run is the floor — every v12 change is additive or behin
 | v12 Phase C (Memory Tree) | +52 | 249 |
 | v12.0-FINISH (personas + reflect + resume) | +31 | 280 |
 | v12 Phase F + E (integrations + self-improvement) | +34 | 314 |
-| v12 Phase G + L + W + T (multi-intent + triage + grounding + webhook) | +50 | **364** |
+| v12 Phase G + L + W + T (multi-intent + triage + grounding + webhook) | +50 | 364 |
+| v12 Phase K (phone agent v2) | +34 | **398** |
 
 `./bin/aria test` runs full unittest discovery.
 
@@ -402,6 +409,7 @@ aria skills run email_triage         classify last 24h of email leaves
 | ✅ L | Email triage |
 | ✅ W | Self-grounding clarifying questions |
 | ✅ T | Webhook adapter |
+| 📦 K | Phone agent v2 — built, tested, `enabled: false` until operator activates the bridge |
 
 ### v12.x — **queued**
 
@@ -421,9 +429,9 @@ aria skills run email_triage         classify last 24h of email leaves
 | **V** | Long-term episodic recall | "We talked about this 3 weeks ago" |
 | **X** | Composio fallback | Long-tail integrations without native clients |
 
-### Deferred
+### Deferred (operator-side activation)
 
-- 📞 **Phone agent** (Phase K) — composable agentic layer over scrcpy / phone OCR. Parked at `skills/phone_agent_v2/` with `enabled: false`.
+- 📞 **Phone agent** (Phase K) — **built and fully tested in v12.x**, parked at `skills/phone_agent_v2/` with `enabled: false`. The IPC bridge wrapper (`core/phone_bridge.py`), OCR finder (`core/phone_ocr.py`), 9-verb composable skill, and notification-mirror webhook branch are all shipped. Reactivate by starting the bridge daemon and flipping the manifest.
 - 🌙 **Memory Tree compaction** (Phase C carry-over) — needs ≥1 night of leaves to test against.
 
 ---

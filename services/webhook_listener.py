@@ -196,6 +196,15 @@ def build_synthetic_prompt(channel: str, payload: dict[str, Any]) -> str:
         message = payload.get("message") or payload.get("text") or "(no payload)"
         return f"[webhook:tasker] {message}"
     if channel == "manual":
+        # Phone-notification mirror: when the on-phone bridge POSTs a
+        # `phone_notif` payload, surface the app name + title + body
+        # in a clean, brain-readable prompt.
+        if isinstance(payload, dict) and payload.get("kind") == "phone_notif":
+            app = payload.get("app") or "?"
+            title = payload.get("title") or ""
+            body = payload.get("body") or ""
+            tail = f": {body[:200]}" if body else ""
+            return f"[webhook:phone] notif from {app}: {title}{tail}"
         message = payload.get("message") or payload.get("text") or "(no payload)"
         return f"[webhook:manual] {message}"
     if channel == "stripe":

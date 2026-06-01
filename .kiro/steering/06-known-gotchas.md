@@ -373,3 +373,48 @@ Reference: [Ollama issue #7773](https://github.com/ollama/ollama/issues/7773) �
   ```
   Reload requires a listener restart — secrets are read once at
   startup.
+
+
+## v12 Phase K — Phone agent v2 (composable, deferred) (2026-05-31)
+
+* **The skill ships `enabled: false`.** The executor returns
+  `[BLOCKED] phone_agent_v2 — Skill is currently deferred` on
+  dispatch. Activation is a manifest flip + bridge daemon start;
+  the body is fully tested.
+* **OCR is the find-by-text engine, not UI Automator.** Decided
+  intentionally — UI Automator breaks on Flutter / native GL apps;
+  OCR over a screenshot works on every app at the cost of ~1-3s per
+  find on CPU. EasyOCR Reader is cached per-process so subsequent
+  calls are fast.
+* **EasyOCR cold-start is ~3-4s.** First `tap`/`find`/etc. call pays
+  it. Don't tighten the executor timeout below 30s for the first
+  call after a fresh process.
+* **`gpu=False` for EasyOCR is deliberate.** Keeps the GPU free for
+  the brain. Single-LLM-resident rule still applies even on the
+  phone path.
+* **Hindi (Devanagari) OCR is supported.** The Reader is loaded with
+  `("en", "hi")` so labels in either language match. Don't drop
+  `hi` — apps localized to Hindi (Paytm, WhatsApp Hindi) need it.
+* **The IPC bridge socket is `/tmp/aria_bridge.sock`.** This is the
+  same path the standalone `~/aria/phone_skill` CLI uses. The bridge
+  daemon (`skills/android_root_agent.py`) is operator-launched, not
+  spawned by the brain.
+* **`phone_bridge.PhoneBridge` is failure-closed.** Every method
+  returns `ERROR:`-prefixed strings (or `None` for `battery_level`)
+  on bridge failure. The skill body checks for that prefix.
+* **Verifier sentinel is `phone:`.** Every success line begins with
+  it. Every failure line begins with `[ERROR] phone:`. The brain
+  quotes verbatim.
+* **Trust tier 2 — Phase W self-grounding does NOT fire.** Tap and
+  type are reversible (mostly); the trust ladder's first-time
+  dry-run + confirm covers the safety floor. For tier-3 phone
+  actions (factory reset, payment confirm), wrap a thin tier-3
+  skill on top.
+* **Notification mirror rides the `manual` webhook channel.** The
+  bridge daemon POSTs `{"kind": "phone_notif", "app": ..., "title":
+  ..., "body": ...}` to `/webhook/manual` with the bearer secret;
+  the synthetic-prompt builder formats it as
+  `[webhook:phone] notif from <app>: <title>: <body>`.
+* **Don't write a separate "phone notification" channel.** Reusing
+  `manual` keeps secrets count down and the existing replay
+  protection / HMAC verification applies unchanged.
