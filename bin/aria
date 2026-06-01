@@ -324,6 +324,44 @@ SKILLS_USAGE
     esac
     ;;
 
+  webui)
+    sub="${1:-status}"
+    shift || true
+    case "$sub" in
+      status|run)
+        exec "$PY" -m core.webui_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria webui — Web UI / PWA (Phase J)"
+        echo "  aria webui status                bind config + secret presence"
+        echo "  aria webui run [--bind --port]   start the web UI (foreground)"
+        ;;
+      *)
+        echo "aria: unknown webui subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  brief)
+    sub="${1:-now}"
+    shift || true
+    case "$sub" in
+      now|schedule)
+        exec "$PY" -m core.brief_cli "$sub" "$@"
+        ;;
+      help|-h|--help|"")
+        echo "aria brief — daily briefing (Phase P)"
+        echo "  aria brief now [--speak]                 run immediately"
+        echo "  aria brief schedule --at HH:MM [--speak] daily at HH:MM (foreground)"
+        ;;
+      *)
+        echo "aria: unknown brief subcommand '$sub'" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
   juice)
     if [[ $# -lt 1 ]]; then
       echo "usage: aria juice <file|-> [--kind ...] [-q]" >&2

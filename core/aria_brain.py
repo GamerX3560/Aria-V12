@@ -836,6 +836,14 @@ class ARIABrain:
                 except Exception:
                     pass  # Non-critical
 
+                # v12 Phase V — fire-and-forget Mem0 harvest (best-effort)
+                try:
+                    from core.mem0_memory import harvest_turn
+
+                    harvest_turn(text, reply)
+                except Exception:
+                    pass
+
                 return reply
             except asyncio.TimeoutError:
                 return "That took too long. Please try again."
@@ -893,6 +901,14 @@ class ARIABrain:
                         )
                     except Exception as e:
                         log.info(f"[BRAIN] (telegram) fact extractor exc: {e!r}")
+
+                    # v12 Phase V — fire-and-forget Mem0 harvest
+                    try:
+                        from core.mem0_memory import harvest_turn
+
+                        harvest_turn(text, result)
+                    except Exception:
+                        pass
                 return result or ""
             except asyncio.TimeoutError:
                 self._agent._is_running = False

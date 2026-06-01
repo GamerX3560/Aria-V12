@@ -14,7 +14,7 @@ Local‑first, on hardware most people own, no cloud subscription required.</i><
 
 <br/>
 
-![Tests](https://img.shields.io/badge/tests-398%20%2F%20398%20passing-brightgreen?style=flat-square&logo=pytest)
+![Tests](https://img.shields.io/badge/tests-428%20%2F%20428%20passing-brightgreen?style=flat-square&logo=pytest)
 ![Skills](https://img.shields.io/badge/skills-51%20(7%20personas)-purple?style=flat-square)
 ![LLM](https://img.shields.io/badge/LLM-aria--qwen%20(qwen3.5%3A4b)-orange?style=flat-square&logo=ollama)
 ![Hardware](https://img.shields.io/badge/GPU-AMD%20RX%206600%20(8GB)-red?style=flat-square&logo=amd)
@@ -251,7 +251,8 @@ The v11 stabilization run is the floor — every v12 change is additive or behin
 | v12.0-FINISH (personas + reflect + resume) | +31 | 280 |
 | v12 Phase F + E (integrations + self-improvement) | +34 | 314 |
 | v12 Phase G + L + W + T (multi-intent + triage + grounding + webhook) | +50 | 364 |
-| v12 Phase K (phone agent v2) | +34 | **398** |
+| v12 Phase K (phone agent v2) | +34 | 398 |
+| v12 Phase J + R + V + P (PWA + ingest + episodic + briefing) | +30 | **428** |
 
 `./bin/aria test` runs full unittest discovery.
 
@@ -409,6 +410,10 @@ aria skills run email_triage         classify last 24h of email leaves
 | ✅ L | Email triage |
 | ✅ W | Self-grounding clarifying questions |
 | ✅ T | Webhook adapter |
+| ✅ J | Web UI / PWA (FastAPI + SSE + service worker) |
+| ✅ R | Knowledge mining (PDF / DOCX / TXT → tree) |
+| ✅ V | Long-term episodic recall (Mem0 per-turn injection + harvest) |
+| ✅ P | Daily briefing |
 | 📦 K | Phone agent v2 — built, tested, `enabled: false` until operator activates the bridge |
 
 ### v12.x — **queued**
@@ -417,16 +422,12 @@ aria skills run email_triage         classify last 24h of email leaves
 |---|---|---|
 | **H** | Vision routing (Qwen3-VL hot-swap) | Debug from screenshots |
 | **I** | Multi-language voice (Hindi + Hinglish) | Code-switch mid-sentence |
-| **J** | Web UI / PWA | Phone browser via Tailscale |
 | **M** | Calendar awareness | Conflict detection + today's events into tree |
 | **N** | Computer-use agent v2 | VLM-grounded click loop on Wayland |
 | **O** | Auto-rollback on eval regression | Tighter than Phase E (uses fixtures) |
-| **P** | Daily briefing | 60-second TTS at 8am |
 | **Q** | Continuous skill research | Daily awesome-* mining |
-| **R** | Knowledge mining (PDF/docx → tree) | Drop-and-forget ingest |
 | **S** | Tab / browser power-user pack | Bookmark dedupe, tab cull, history search |
 | **U** | Mass-IO automation pack | Batch rename, transcode, photo culling |
-| **V** | Long-term episodic recall | "We talked about this 3 weeks ago" |
 | **X** | Composio fallback | Long-tail integrations without native clients |
 
 ### Deferred (operator-side activation)

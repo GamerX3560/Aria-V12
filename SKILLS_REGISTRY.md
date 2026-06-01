@@ -16,6 +16,10 @@
 
 - `python3 ~/aria/skills/email_agent.py --send|--read|--search` — Gmail send/read/search via Google API
 
+## briefing
+
+- `python3 ~/aria/skills/daily_briefing.py` — 60-second TTS-friendly morning summary — weather + calendar + email + goals + GitHub + close
+
 ## browser
 
 - `python3 ~/aria/skills/browser_agent.py "task instructions"` — Autonomous web browsing + DOM interaction
@@ -33,6 +37,10 @@
 ## conversation
 
 - `python3 ~/aria/skills/reflect_with_me.py` — Guided weekly reflection driven by recent Memory Tree leaves
+
+## documents
+
+- `python3 ~/aria/skills/ingest_document.py` — Ingest a PDF/DOCX/TXT/MD into the Memory Tree as a domain leaf with summary + full text
 
 ## earnings
 

@@ -241,3 +241,54 @@ class AriaMemory:
 
 memory = AriaMemory()
 """Global Mem0 memory instance."""
+
+
+# ─── v12 Phase V — fire-and-forget conversation harvest ─────────────
+
+
+def harvest_turn(
+    user_text: str,
+    assistant_reply: str,
+    *,
+    user_id: str | None = None,
+    metadata: dict | None = None,
+) -> None:
+    """Fire-and-forget — schedule a Mem0 add for one turn.
+
+    Caller MUST be inside a running asyncio loop. Failures are silent;
+    the user-facing reply is never blocked. Skips empty pairs and
+    very-short turns (< 8 chars combined) to keep the store clean.
+    """
+    if not user_text or not assistant_reply:
+        return
+    pair = f"User: {user_text.strip()}\nAssistant: {assistant_reply.strip()}"
+    if len(pair) < 24:
+        return
+
+    try:
+        import asyncio
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            # Not in an event loop — fire as a synchronous best-effort
+            # add, but only if Mem0 is already initialised (don't pay
+            # the init cost on a first turn from the CLI).
+            if memory.is_available:
+                try:
+                    memory.add(pair, user_id=user_id, metadata=metadata)
+                except Exception:  # pragma: no cover — defensive
+                    pass
+            return
+
+        async def _go() -> None:
+            try:
+                await asyncio.to_thread(
+                    memory.add, pair, user_id=user_id, metadata=metadata or {}
+                )
+            except Exception as exc:
+                log.debug("[MEM0] harvest failed: %s", exc)
+
+        loop.create_task(_go())
+    except Exception as exc:  # pragma: no cover — defensive
+        log.debug("[MEM0] harvest scheduling failed: %s", exc)

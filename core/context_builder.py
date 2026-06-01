@@ -337,6 +337,27 @@ def build_prompt(
     if kg_block:
         prompt += f"\n\n{kg_block}"
 
+    # v12 Phase V — Long-term episodic recall via Mem0.
+    # Per-turn injection of facts learned from past conversations.
+    # Failure-closed: any error returns "" and the prompt is unchanged.
+    if user_message:
+        try:
+            from core.config import get_config
+            from core.mem0_memory import memory as _aria_memory
+
+            cfg = get_config() or {}
+            mem_cfg = cfg.get("mem0") or {}
+            if mem_cfg.get("recall_enabled", True):
+                max_tokens = int(mem_cfg.get("recall_max_tokens", 300))
+                recall_block = _aria_memory.get_relevant_context(
+                    user_message,
+                    max_tokens=max_tokens,
+                )
+                if recall_block:
+                    prompt += f"\n\n══ EPISODIC ══\n{recall_block}"
+        except Exception:
+            pass
+
     # v12 Phase F.1 — Persona override.
     # When a persona is queued, swap the *core voice* of the prompt
     # (everything before the auxiliary blocks) with the persona's
