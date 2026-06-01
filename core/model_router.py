@@ -62,7 +62,7 @@ TASK_PATTERNS = {
     "web": [
         r"\b(search|browse|find online|look up|google|web|website|url|http|download|scrape)\b",
         r"\b(news|weather|price|stock|latest|trending|review)\b",
-        r"\b(movies4u|youtube|twitter|reddit|github)\b",
+        r"\b(youtube|twitter|reddit|github|stackoverflow|wikipedia)\b",
     ],
     "file": [
         r"\b(find file|locate|move|copy|rename|delete|organize|folder|directory|ls|tree)\b",

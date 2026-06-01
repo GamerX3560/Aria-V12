@@ -48,7 +48,7 @@ class IdentityMappingTests(unittest.TestCase):
             "github": [{"username": "GamerX3560"}],
             "education": [
                 {
-                    "institution": "ADYPU",
+                    "institution": "Example University",
                     "degree": "BCA",
                     "area": "Computer Applications",
                     "start_date": "2023-09",

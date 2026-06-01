@@ -23,7 +23,6 @@
 ## browser
 
 - `python3 ~/aria/skills/browser_agent.py "task instructions"` — Autonomous web browsing + DOM interaction
-- `python3 ~/aria/skills/movies4u_downloader.py <movie_name>` — Stealthy Scrapling-based web scraper to bypass ads/captchas on movies4u.direct and extract download links (New!)
 - `python3 ~/aria/skills/voice_agent.py <whatsapp|telegram> "Contact Name"` — Makes a voice call over Web WhatsApp or Telegram using Playwright
 
 ## code
@@ -64,8 +63,6 @@
 
 ## misc
 
-- `python3 ~/aria/skills/adypu_erp_login.py` — Auto-imported skill adypu_erp_login
-- `python3 ~/aria/skills/adypu_erp_login_and_download.py` — Auto-imported skill adypu_erp_login_and_download
 - `python3 ~/aria/skills/android_adb_automation_scrcpy_agent.py` — Auto-imported skill android_adb_automation_scrcpy_agent
 - `python3 ~/aria/skills/business_agent.py` — Auto-imported skill business_agent
 - `python3 ~/aria/skills/clipboard_manager_wayland_agent.py` — Auto-imported skill clipboard_manager_wayland_agent

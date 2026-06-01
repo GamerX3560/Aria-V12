@@ -16,7 +16,7 @@ Two patterns are supported:
   2. **Spawn mode** — we launch a dedicated Chromium with the user's profile
      and CDP enabled, then connect. Useful for headless scripts.
 
-Runbook (drop into ``.kiro/steering/04-runbook.md`` if it isn't already there):
+Runbook:
 
     # Attach to your existing browser session
     /opt/Antigravity/antigravity --remote-debugging-port=9222 &

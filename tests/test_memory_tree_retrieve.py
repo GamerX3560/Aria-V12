@@ -37,7 +37,7 @@ def _seed_summaries(tree: MemoryTree) -> None:
     )
     (vault / "domains" / "communications" / "email" / "work").mkdir(parents=True, exist_ok=True)
     (vault / "domains" / "communications" / "email" / "work" / "_summary.md").write_text(
-        "# Work mail\n\nPranay asked about v12 launch deadline. ADYPU sent two reminders.\n",
+        "# Work mail\n\nPranay asked about v12 launch deadline. The college sent two reminders.\n",
         encoding="utf-8",
     )
     (vault / "domains" / "personal" / "calendar").mkdir(parents=True, exist_ok=True)

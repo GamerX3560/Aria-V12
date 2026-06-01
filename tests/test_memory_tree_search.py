@@ -26,7 +26,7 @@ def _seed(tree: MemoryTree) -> None:
         ("communications/email/work",
          "Pranay sent an email about the v12 launch deadline. We should reply by Friday."),
         ("communications/email/work",
-         "College mailing list weekly digest about ADYPU events and announcements."),
+         "College mailing list weekly digest with events and announcements."),
         ("work/projects/aria-v12",
          "Phase B-EXEC executive layer landed. Next task: Memory Tree."),
         ("work/projects/aria-v12",

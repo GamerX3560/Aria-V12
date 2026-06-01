@@ -99,3 +99,20 @@ desktop.ini
 remaining_categories.json
 *.token.json
 HANDOFF_*.md
+
+# ─── Operator-private / IDE artifacts (NEVER ship to public repo) ─
+.kiro/
+.aria-ide/
+CLAUDE.md
+SOUL.md
+HANDOFF.md
+aria_v11_handoff.md
+docs/field_tests/
+
+# ─── Operator-private skills ──────────────────────────────────────
+skills/movies4u_downloader/
+skills/movies4u_downloader.py
+skills/adypu_erp_login/
+skills/adypu_erp_login.py
+skills/adypu_erp_login_and_download/
+skills/adypu_erp_login_and_download.py

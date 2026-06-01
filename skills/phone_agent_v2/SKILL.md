@@ -125,5 +125,5 @@ notification on the phone, it can POST to ARIA's webhook listener at
 `[webhook:manual] phone notif: <app> <title> <body>` and flows into
 the brain at `Priority.SERVICE`.
 
-See `.kiro/specs/aria-v12-vision/research-2026-05-31-part2.md` § 3 for
+See the project handoff notes § 3 for
 the full reactivation rationale.

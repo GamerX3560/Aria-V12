@@ -9,7 +9,7 @@ A class-based replacement for ``voice/listener.py`` that:
   * speaks via ``voice/kokoro_speaker.py``
   * defers all HTTP/async client construction to ``start()`` — module import
     never spawns an event loop, fixing the ``AsyncLibraryNotFoundError`` class
-    of bugs called out in ``.kiro/steering/06-known-gotchas.md``
+    of bugs called out in the project's known-gotchas document.
 
 The legacy module-level ``voice/listener.py`` keeps working untouched; this
 file is meant to be the v11 default once smoke-tested live.

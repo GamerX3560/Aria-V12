@@ -3,12 +3,10 @@ ARIA v10 — Google Hub
 ═══════════════════════════════════════════════════════
 Real-time Google services integration using EXISTING OAuth tokens.
 
-All 13 accounts already authenticated in ~/aria/vault/:
-  - mangeshchoudhary35@gmail.com (primary)
-  - mangesh.choudhary@adypu.edu.in (college)
-  - sm8924008@seamedu.in (college 2)
-  - gamerx3560@gmail.com (dev)
-  - + 9 more accounts
+Operator-side OAuth tokens live under ~/aria/vault/ (one per
+account). The hub auto-discovers any token file at
+``vault/token_<addr>.json`` and exposes its services through a
+unified API. Account list is operator-private; not shipped here.
 
 Capabilities:
   - List/read/send emails across all accounts

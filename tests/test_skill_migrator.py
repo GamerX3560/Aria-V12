@@ -93,7 +93,7 @@ class TestHeuristics(unittest.TestCase):
 
     def test_tos_risk(self) -> None:
         self.assertEqual(infer_tos_risk("social_agent", "Twitter automation"), "high")
-        self.assertEqual(infer_tos_risk("movies4u_downloader", "scraper"), "high")
+        self.assertEqual(infer_tos_risk("scraper_agent", "site scraper"), "high")
         self.assertEqual(infer_tos_risk("memory_agent", "facts"), "low")
 
     def test_tags(self) -> None:

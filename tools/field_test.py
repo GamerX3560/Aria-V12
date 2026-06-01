@@ -187,7 +187,7 @@ def build_suite() -> list[TestCase]:
     cases += [
         TestCase("comms", "list_emails_setup",
                  "what email accounts are set up for me — just names, no passwords",
-                 expect_keywords=["@gmail.com", "@adypu.edu.in"], expect_bash=False),
+                 expect_keywords=["@gmail.com"], expect_bash=False),
         TestCase("comms", "list_unread",
                  "list 3 most recent emails from my primary account",
                  timeout=120,

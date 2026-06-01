@@ -131,7 +131,7 @@ _HIGH_TOS_RISK_TOKENS = {
     "linkedin", "twitter", "instagram", "facebook", "scrape", "scraper",
 }
 _MEDIUM_TOS_RISK_TOKENS = {
-    "social", "browser", "movies4u", "downloader", "automation",
+    "social", "browser", "downloader", "automation",
 }
 
 _PRIORITY_RULES = [

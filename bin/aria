@@ -13,7 +13,7 @@
 #   aria gepa --apply NAME      # GEPA cycle that actually promotes
 #   aria mcp                    # start the MCP server (stdio)
 #   aria discover               # walk reference_repos for skill candidates
-#   aria reap                   # kill stuck Kiro ripgrep workers
+#   aria reap                   # kill stuck ripgrep workers
 #   aria handbook               # rebuild docs/ARIA_v11_Handbook.docx
 #   aria test [test_module ...] # run the v11 unittests
 #   aria health                 # quick liveness probe (Ollama, Qdrant)

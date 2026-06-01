@@ -60,8 +60,8 @@ THE VISION (what ARIA must become — research targets):
 - SYSTEM MASTERY: Root-level control. Can configure, optimize, and 
   manage every aspect of Arch Linux, packages, services.
 
-OWNER: Mangesh "GamerX" Choudhary, 21, India, AI enthusiast, 
-       Arch Linux power user, ADYPU student, developer"""
+OWNER: Operator-private; configured at runtime via identity.yaml.
+       Examples of fields: name, role, location, area of focus."""
 
 RESEARCH_DIRECTIVE = """When evaluating any tool, library, or technique, 
 consider: Does it make ARIA closer to the VISION described above?

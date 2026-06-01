@@ -70,7 +70,7 @@ class DynamicTierEngine:
         decision = engine.classify_tier(
             action="send_email",
             description="Send assignment to professor",
-            context={"recipient": "professor@adypu.edu.in"}
+            context={"recipient": "professor@example.edu"}
         )
 
         if decision.tier == ActionTier.ASK:

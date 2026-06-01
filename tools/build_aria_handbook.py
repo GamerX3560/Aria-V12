@@ -465,8 +465,8 @@ def section_phases(doc: Document) -> None:
         "`aria tune`, `aria gepa`, `aria mcp`, `aria discover`, `aria reap`, "
         "`aria handbook`, `aria test`, `aria health`. One binary, all the "
         "subsystems.",
-        "bin/kill-stuck-rg.sh + Kiro hook — auto-reaps stuck ripgrep workers "
-        "(Kiro spawns and occasionally leaks them) on every agent stop, so the "
+        "bin/kill-stuck-rg.sh — auto-reaps stuck ripgrep workers "
+        "(some IDE workflows occasionally leak them) on every agent stop, so the "
         "host CPU stays sane during long sessions.",
         "requirements.txt — added the missing `instructor`, `mcp`, and "
         "`python-docx` dependencies that the v11 stack actually requires.",
@@ -531,8 +531,6 @@ def section_skills(doc: Document) -> None:
                              "How new skills enter the system without a human."),
         ("tutor_agent.py", "Interactive tutor on any file or topic. ARIA keeps normal "
                            "abilities while teaching mode is on."),
-        ("movies4u_downloader.py", "Stealthy Scrapling-based scraper that bypasses "
-                                   "ad walls on movies4u.direct."),
         ("password_manager_cli_agent.py", "GPG-encrypted password manager (pass) wrapper."),
         ("network_security_scanner_linux_agent.py", "nmap / masscan / arp-scan wrapped for "
                                                     "ARIA, with a safe-target whitelist."),
@@ -802,7 +800,7 @@ def section_runbook(doc: Document) -> None:
 aria help                         # show every subcommand
 aria health                       # quick liveness probe (Ollama + Qdrant + reaper)
 aria diagnostics                  # full subsystem state report
-aria reap                         # kill stuck Kiro ripgrep workers (auto-runs on agentStop)
+aria reap                         # kill stuck ripgrep workers
 aria rollback voice_intent        # revert the last prompt promotion
 aria tune voice_intent            # nightly DSPy tuning pass (BATCH-priority)
 aria gepa voice_intent            # one GEPA cycle (dry-run)
@@ -830,7 +828,7 @@ aria test                  # 55-test suite, fully offline (mocks Ollama/Qdrant)
         ("Run GEPA cycle once", "aria gepa <name>  (add --apply to actually promote)"),
         ("Start the MCP server", "aria mcp  (stdio — wire into Claude Desktop / Cursor / Continue / Aider)"),
         ("Discover candidate skills", "aria discover  (writes ~/aria/memory/skill_discovery/last_run.md)"),
-        ("Reap stuck ripgrep workers", "aria reap  (auto-runs on every Kiro agent stop)"),
+        ("Reap stuck ripgrep workers", "aria reap"),
     ])
 
     add_h2(doc, "12.4  Wire ARIA Into Your Other AI Tools (MCP)")
